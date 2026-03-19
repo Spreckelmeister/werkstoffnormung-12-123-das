@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Werkstoffnormung - Interaktives Lernmodul</title>
+<style>
+:root { --primary: #1e40af; --primary-light: #dbeafe; --accent: #059669; --accent-light: #d1fae5; --warn: #d97706; --warn-light: #fef3c7; --error: #dc2626; --error-light: #fee2e2; --bg: #f8fafc; --card: #fff; --border: #e2e8f0; --text: #1e293b; --muted: #64748b; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; }
+.container { max-width: 900px; margin: 0 auto; padding: 16px; }
+header { background: linear-gradient(135deg, #1e3a5f, #1e40af); color: #fff; padding: 32px 24px; border-radius: 12px; margin-bottom: 24px; text-align: center; }
+header h1 { font-size: 1.6em; margin-bottom: 4px; }
+header p { opacity: 0.85; font-size: 0.95em; }
+.breadcrumb { font-size: 0.82em; color: var(--muted); margin-bottom: 16px; }
+
+/* Progress */
+.progress-bar { background: var(--border); border-radius: 8px; height: 8px; margin-bottom: 24px; overflow: hidden; }
+.progress-fill { background: var(--accent); height: 100%; border-radius: 8px; transition: width 0.5s ease; }
+.progress-text { font-size: 0.82em; color: var(--muted); text-align: right; margin-bottom: 4px; }
+
+/* Sections */
+.section { background: var(--card); border-radius: 12px; padding: 28px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border: 1px solid var(--border); }
+.section h2 { font-size: 1.25em; color: var(--primary); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--primary-light); }
+.section h3 { font-size: 1.05em; margin: 18px 0 10px; }
+.section p { margin-bottom: 12px; }
+
+/* Info boxes */
+.info-box { border-radius: 8px; padding: 14px 16px; margin: 14px 0; font-size: 0.92em; }
+.info-box.definition { background: var(--primary-light); border-left: 4px solid var(--primary); }
+.info-box.tip { background: var(--accent-light); border-left: 4px solid var(--accent); }
+.info-box.warning { background: var(--warn-light); border-left: 4px solid var(--warn); }
+.info-box.example { background: #f0f9ff; border-left: 4px solid #0ea5e9; }
+.info-box strong { display: block; margin-bottom: 4px; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.9em; }
+th, td { padding: 10px 12px; text-align: left; border: 1px solid var(--border); }
+th { background: var(--primary); color: #fff; font-weight: 600; }
+tr:nth-child(even) { background: #f8fafc; }
+tr:hover { background: #eef2ff; }
+td code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 0.95em; }
+
+/* Werkstoff-Decoder */
+.decoder { background: #f8fafc; border: 2px solid var(--primary); border-radius: 12px; padding: 20px; margin: 16px 0; }
+.decoder-input { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+.decoder-input input { font-size: 1.1em; padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px; width: 200px; font-family: 'Consolas', monospace; text-transform: uppercase; }
+.decoder-input input:focus { border-color: var(--primary); outline: none; }
+.decoder-input button { padding: 10px 20px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.95em; }
+.decoder-input button:hover { background: #1e3a8a; }
+.decoder-result { min-height: 60px; }
+.decoder-segment { display: inline-flex; flex-direction: column; align-items: center; margin: 0 2px; }
+.decoder-segment .char { font-size: 1.8em; font-weight: 700; font-family: 'Consolas', monospace; padding: 4px 6px; border-radius: 6px; min-width: 32px; text-align: center; }
+.decoder-segment .label { font-size: 0.7em; color: var(--muted); margin-top: 2px; max-width: 80px; text-align: center; }
+.color-1 { background: #dbeafe; color: #1e40af; }
+.color-2 { background: #d1fae5; color: #059669; }
+.color-3 { background: #fef3c7; color: #92400e; }
+.color-4 { background: #fce7f3; color: #9d174d; }
+.color-5 { background: #e0e7ff; color: #3730a3; }
+.decoder-explanation { margin-top: 12px; padding: 12px; background: #fff; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9em; }
+
+/* Quiz */
+.quiz { background: #f8fafc; border: 2px solid var(--accent); border-radius: 12px; padding: 20px; margin: 16px 0; }
+.quiz h4 { color: var(--accent); margin-bottom: 12px; font-size: 1em; }
+.quiz-option { display: block; padding: 10px 14px; margin: 6px 0; border: 2px solid var(--border); border-radius: 8px; cursor: pointer; transition: all 0.2s; font-size: 0.92em; }
+.quiz-option:hover { border-color: var(--accent); background: var(--accent-light); }
+.quiz-option.correct { border-color: var(--accent); background: var(--accent-light); }
+.quiz-option.wrong { border-color: var(--error); background: var(--error-light); }
+.quiz-option.disabled { pointer-events: none; opacity: 0.7; }
+.quiz-feedback { margin-top: 10px; padding: 10px; border-radius: 8px; font-size: 0.9em; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.correct { background: var(--accent-light); color: #065f46; }
+.quiz-feedback.wrong { background: var(--error-light); color: #991b1b; }
+
+/* Drag & Drop Zuordnung */
+.matching-game { margin: 16px 0; }
+.matching-items { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0; }
+.match-card { padding: 10px 16px; background: var(--primary-light); border: 2px solid var(--primary); border-radius: 8px; cursor: grab; font-size: 0.9em; font-weight: 500; user-select: none; transition: transform 0.15s; }
+.match-card:active { transform: scale(1.05); cursor: grabbing; }
+.match-card.placed { opacity: 0.4; pointer-events: none; }
+.match-targets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.match-target { padding: 12px; border: 2px dashed var(--border); border-radius: 8px; min-height: 50px; display: flex; align-items: center; justify-content: space-between; font-size: 0.9em; }
+.match-target .slot { min-width: 120px; min-height: 36px; border: 2px dashed var(--muted); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 0.85em; }
+.match-target .slot.filled { border-style: solid; border-color: var(--accent); background: var(--accent-light); color: var(--text); font-weight: 600; }
+.match-target.correct .slot { border-color: var(--accent); background: var(--accent-light); }
+.match-target.wrong .slot { border-color: var(--error); background: var(--error-light); }
+
+/* Tabellenbuch-Referenz */
+.tb-ref { display: inline-flex; align-items: center; gap: 4px; background: #fef3c7; padding: 2px 8px; border-radius: 4px; font-size: 0.82em; font-weight: 600; color: #92400e; }
+.tb-ref::before { content: '\1F4D6'; font-size: 0.9em; }
+
+/* Nav buttons */
+.nav-buttons { display: flex; justify-content: space-between; margin-top: 24px; }
+.nav-btn { padding: 12px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; border: 2px solid var(--border); background: var(--card); color: var(--text); font-size: 0.95em; transition: all 0.2s; }
+.nav-btn:hover { border-color: var(--primary); color: var(--primary); }
+.nav-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.nav-btn.primary:hover { background: #1e3a8a; }
+
+/* Step visibility */
+.step { display: none; }
+.step.active { display: block; }
+
+/* Normbezeichnung visual */
+.norm-visual { font-family: 'Consolas', monospace; font-size: 1.3em; text-align: center; padding: 16px; background: #f8fafc; border-radius: 8px; margin: 12px 0; letter-spacing: 1px; }
+.norm-visual .part { display: inline-block; padding: 4px 6px; border-radius: 4px; margin: 0 1px; position: relative; }
+
+@media (max-width: 600px) {
+  .match-targets { grid-template-columns: 1fr; }
+  .decoder-input { flex-direction: column; }
+  .decoder-input input { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>Werkstoffnormung</h1>
+  <p>Klasse 11 - Metalltechnik | Berufliches Gymnasium Technik</p>
+</header>
+
+<div class="breadcrumb">Metalltechnik &rsaquo; Werkstoffkunde &rsaquo; Werkstoffnormung</div>
+
+<div class="progress-text" id="progressText">Schritt 1 von 7</div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill" style="width: 14.29%;"></div></div>
+
+<!-- STEP 1: Einfuehrung -->
+<div class="step active" id="step1">
+<div class="section">
+  <h2>1. Warum brauchen wir Werkstoffnormung?</h2>
+  <p>Stell dir vor, du bestellst Stahl fuer dein Fahrzeugprojekt. Du schreibst dem Lieferanten: <em>"Ich brauche einen mittelstarken Stahl."</em> Was bekommst du?</p>
+  <p>Genau - niemand weiss, was du meinst. Deshalb gibt es <strong>Werkstoffnormen</strong>: Sie sind die gemeinsame Sprache zwischen Konstrukteuren, Fertigern und Lieferanten.</p>
+
+  <div class="info-box definition">
+    <strong>Definition: Werkstoffnormung</strong>
+    Werkstoffnormen legen Bezeichnungen, Eigenschaften und Pruefverfahren fuer Werkstoffe eindeutig fest. Sie sorgen dafuer, dass jeder Beteiligte unter einer Bezeichnung dasselbe versteht.
+  </div>
+
+  <h3>Wer macht die Normen?</h3>
+  <table>
+    <tr><th>Organisation</th><th>Kuerzel</th><th>Geltungsbereich</th></tr>
+    <tr><td>Deutsches Institut fuer Normung</td><td><code>DIN</code></td><td>Deutschland</td></tr>
+    <tr><td>Europaeisches Komitee fuer Normung</td><td><code>EN</code></td><td>Europa</td></tr>
+    <tr><td>Internationale Organisation fuer Normung</td><td><code>ISO</code></td><td>Weltweit</td></tr>
+  </table>
+
+  <div class="info-box tip">
+    <strong>Praxistipp</strong>
+    Eine Norm wie <code>DIN EN ISO 4957</code> ist gleichzeitig als deutsche (DIN), europaeische (EN) und internationale (ISO) Norm gueltig. Das ist der haeufigste Fall bei Werkstoffnormen.
+  </div>
+
+  <div class="info-box example">
+    <strong>Tabellenbuch-Bezug</strong>
+    <span class="tb-ref">Europa Tabellenbuch Metall, Kapitel "Werkstofftechnik"</span><br>
+    Hier findest du alle Werkstoffbezeichnungen, Kurzzeichen und mechanischen Eigenschaften.
+  </div>
+</div>
+
+<div class="section">
+  <h2>Quiz: Einstieg</h2>
+  <div class="quiz" id="quiz1">
+    <h4>Frage 1: Wozu dient die Werkstoffnormung?</h4>
+    <div class="quiz-option" onclick="checkQuiz('quiz1', this, true)">Eindeutige Verstaendigung ueber Werkstoffe zwischen allen Beteiligten</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz1', this, false)">Werkstoffe billiger zu machen</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz1', this, false)">Damit nur bestimmte Firmen Stahl verkaufen duerfen</div>
+    <div class="quiz-feedback correct" id="quiz1-correct">Richtig! Normen sind die gemeinsame Sprache der Technik.</div>
+    <div class="quiz-feedback wrong" id="quiz1-wrong">Nicht ganz. Normen regeln die Bezeichnung und Eigenschaften, damit alle das Gleiche verstehen.</div>
+  </div>
+</div>
+
+<div class="nav-buttons">
+  <div></div>
+  <button class="nav-btn primary" onclick="goStep(2)">Weiter: Stahlbezeichnung &rarr;</button>
+</div>
+</div>
+
+<!-- STEP 2: Kurzname Stahl -->
+<div class="step" id="step2">
+<div class="section">
+  <h2>2. Stahlbezeichnung nach Kurznamen (DIN EN 10027-1)</h2>
+  <p>Staehle koennen auf zwei Arten bezeichnet werden: nach <strong>Kurznamen</strong> (was der Stahl kann oder enthaelt) oder nach <strong>Werkstoffnummern</strong>. Wir starten mit den Kurznamen.</p>
+
+  <h3>Unlegierte Baustahle: S-Stahle</h3>
+  <div class="info-box definition">
+    <strong>Aufbau: S = Structural (Baustahl)</strong>
+    Der Buchstabe <code>S</code> steht fuer Baustahl (structural steel). Die Zahl danach gibt die <strong>Mindeststreckgrenze R<sub>e</sub></strong> in N/mm&sup2; an.
+  </div>
+
+  <div class="norm-visual">
+    <span class="part color-1">S</span><span class="part color-2">235</span><span class="part color-3">J</span><span class="part color-4">R</span>
+  </div>
+  <table>
+    <tr><th>Teil</th><th>Bedeutung</th><th>Beispiel</th></tr>
+    <tr><td><span class="part color-1" style="font-size:1em;">S</span></td><td>Verwendungszweck: Baustahl</td><td>S = Structural</td></tr>
+    <tr><td><span class="part color-2" style="font-size:1em;">235</span></td><td>Mindeststreckgrenze in N/mm&sup2;</td><td>R<sub>e</sub> &ge; 235 N/mm&sup2;</td></tr>
+    <tr><td><span class="part color-3" style="font-size:1em;">J</span></td><td>Kerbschlagarbeit (27 Joule)</td><td>J = 27 J, K = 40 J</td></tr>
+    <tr><td><span class="part color-4" style="font-size:1em;">R</span></td><td>Prueftemperatur</td><td>R = Raumtemp. (20&deg;C), 0 = 0&deg;C, 2 = -20&deg;C</td></tr>
+  </table>
+
+  <div class="info-box example">
+    <strong>Beispiel: S355J2</strong>
+    Baustahl mit Mindeststreckgrenze 355 N/mm&sup2;, Kerbschlagarbeit 27 J bei -20&deg;C. Das ist ein hoeherwertigerer Baustahl, z.B. fuer Brueckenbau oder Krane.
+  </div>
+
+  <h3>Weitere Hauptsymbole</h3>
+  <table>
+    <tr><th>Buchstabe</th><th>Bedeutung</th><th>Beispiel</th></tr>
+    <tr><td><code>S</code></td><td>Baustahl (Structural)</td><td>S235JR</td></tr>
+    <tr><td><code>E</code></td><td>Maschinenbaustahl (Engineering)</td><td>E295</td></tr>
+    <tr><td><code>P</code></td><td>Druckbehaelterstahl (Pressure)</td><td>P265GH</td></tr>
+    <tr><td><code>L</code></td><td>Leitungsrohrstahl (Line pipe)</td><td>L360NB</td></tr>
+    <tr><td><code>C</code></td><td>Unlegierter Stahl mit C-Gehalt</td><td>C45 (0,45% C)</td></tr>
+  </table>
+
+  <div class="info-box tip">
+    <strong>Merkhilfe: C-Staehle</strong>
+    Bei <code>C45</code> gibt die Zahl den Kohlenstoffgehalt in Hundertstel Prozent an: C45 = 0,45% Kohlenstoff. Je hoeher der C-Gehalt, desto haerter aber auch sproeder wird der Stahl.
+  </div>
+</div>
+
+<div class="nav-buttons">
+  <button class="nav-btn" onclick="goStep(1)">&larr; Zurueck</button>
+  <button class="nav-btn primary" onclick="goStep(3)">Weiter: Legierte Staehle &rarr;</button>
+</div>
+</div>
+
+<!-- STEP 3: Legierte Staehle (Hochlegiert + Niedriglegiert) -->
+<div class="step" id="step3">
+<div class="section">
+  <h2>3. Legierte Staehle (DIN EN 10027-1)</h2>
+  <p>Legierte Staehle enthalten gezielt zugesetzte Legierungselemente wie Chrom, Nickel oder Molybdaen, um spezielle Eigenschaften wie Haerte, Korrosionsbestaendigkeit oder Temperaturbestaendigkeit zu erreichen.</p>
+
+  <h3>Hochlegierte Staehle (X-Staehle)</h3>
+  <p>Hochlegierte Staehle haben <strong>mindestens 5% eines Legierungselements</strong>. Der Buchstabe X kennzeichnet sie.</p>
+
+  <div class="norm-visual">
+    <span class="part color-1">X</span><span class="part color-2">5</span><span class="part color-3">Cr</span><span class="part color-3">Ni</span><span class="part color-4">18</span><span class="part color-4">10</span>
+  </div>
+  <table>
+    <tr><th>Teil</th><th>Bedeutung</th></tr>
+    <tr><td><span class="part color-1" style="font-size:1em;">X</span></td><td>Hochlegierter Stahl (mind. 5% eines Legierungselements)</td></tr>
+    <tr><td><span class="part color-2" style="font-size:1em;">5</span></td><td>Kohlenstoffgehalt in Hundertstel %: 0,05% C</td></tr>
+    <tr><td><span class="part color-3" style="font-size:1em;">CrNi</span></td><td>Legierungselemente: Chrom, Nickel</td></tr>
+    <tr><td><span class="part color-4" style="font-size:1em;">18-10</span></td><td>Gehalt direkt in %: 18% Cr, 10% Ni</td></tr>
+  </table>
+
+  <div class="info-box example">
+    <strong>Bekannter Stahl: X5CrNi18-10 (1.4301)</strong>
+    Das ist der bekannteste Edelstahl - auch "V2A" oder "18/10" genannt. Du kennst ihn von Spuelbecken, Besteck und Gelaendern. Nicht-magnetisch und rostbestaendig.
+  </div>
+
+  <h3>Niedriglegierte Staehle (Zahl + Elemente)</h3>
+  <p>Niedriglegierte Staehle haben <strong>weniger als 5%</strong> Legierungselemente und beginnen mit einer <strong>Zahl statt X</strong>. Die ersten Ziffern geben den Kohlenstoffgehalt an, gefolgt von Elementsymbolen.</p>
+
+  <div class="norm-visual">
+    <span class="part color-1">42</span><span class="part color-2">Cr</span><span class="part color-2">Mo</span><span class="part color-3">4</span>
+  </div>
+
+  <table>
+    <tr><th>Teil</th><th>Bedeutung</th></tr>
+    <tr><td><span class="part color-1" style="font-size:1em;">42</span></td><td>Kohlenstoffgehalt in 1/100%: 0,42% C</td></tr>
+    <tr><td><span class="part color-2" style="font-size:1em;">CrMo</span></td><td>Legierungselemente: Chrom, Molybdaen</td></tr>
+    <tr><td><span class="part color-3" style="font-size:1em;">4</span></td><td>Faktor-Zahl (muss mit Tabelle multipliziert werden)</td></tr>
+  </table>
+
+  <div class="info-box tip">
+    <strong>WICHTIG: Legierungsgehalt berechnen</strong>
+    Die Zahl nach den Elementen ist kein Gehalt, sondern ein <strong>Faktor</strong>. Dieser muss mit einem Material-spezifischen Faktor dividiert werden:
+    <br>&bull; Cr, Mn, Ni, Si, Co = Faktor 4
+    <br>&bull; Mo, W, V, Al, Ti, Cu = Faktor 10
+    <br><strong>Beispiel 42CrMo4:</strong> Cr-Gehalt = 4 / 4 = 1%, Mo ist nicht angegeben (unter 1%)
+  </div>
+
+  <table style="font-size: 0.85em;">
+    <tr><th>Kurzname</th><th>Kohlenstoff</th><th>Legierungselemente</th><th>Eigenschaften & Verwendung</th></tr>
+    <tr><td><code>42CrMo4</code></td><td>0,42% C</td><td>~1% Cr, <1% Mo</td><td>Hochfester Vergue­tungs­stahl, Zahnraeder, Kurbelwellen, Kolben</td></tr>
+    <tr><td><code>16MnCr5</code></td><td>0,16% C</td><td>~1% Mn, ~1% Cr</td><td>Einsatzstahl, Zahnraeder, Getriebe - wird teil-haertet (Oberflaeche hart, Kern zaeh)</td></tr>
+    <tr><td><code>37MnB5</code></td><td>0,37% C</td><td>~1% Mn, Bor</td><td>Vergue­tungs­stahl, Stoesswerkzeuge, federhartes Material</td></tr>
+  </table>
+
+  <div class="info-box example">
+    <strong>Berechnungsbeispiel: 16MnCr5</strong>
+    <br>Schritt 1: C-Gehalt = 16 / 100 = 0,16%
+    <br>Schritt 2: Mn-Gehalt = 1 / 4 = 0,25% (Mn-Faktor ist 4)
+    <br>Schritt 3: Cr-Gehalt = 5 / 4 = 1,25% (Cr-Faktor ist 4)
+    <br><strong>Ergebnis:</strong> Stahl mit ~0,16% C, ~0,25% Mn und ~1,25% Cr
+  </div>
+
+  <div class="info-box example">
+    <strong>Tabellenbuch-Bezug</strong>
+    <span class="tb-ref">TB Metall: "Legierungselemente" und "Stahlbezeichnung nach Kurznamen"</span>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Quiz: Legierte Staehle</h2>
+  <div class="quiz" id="quiz3">
+    <h4>Frage 3: Welcher Stahl ist hochlegiert?</h4>
+    <div class="quiz-option" onclick="checkQuiz('quiz3', this, false)">42CrMo4</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz3', this, true)">X5CrNi18-10</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz3', this, false)">16MnCr5</div>
+    <div class="quiz-feedback correct" id="quiz3-correct">Richtig! Das X kennzeichnet Hochlegierte Staehle (min. 5% eines Elements).</div>
+    <div class="quiz-feedback wrong" id="quiz3-wrong">Nicht ganz. X steht fuer hochlegiert (mind. 5% Legierung). Niedriglegierte Staehle beginnen mit einer Zahl.</div>
+  </div>
+
+  <div class="quiz" id="quiz4" style="margin-top: 14px;">
+    <h4>Frage 4: Wie viel Prozent Chrom hat 16MnCr5?</h4>
+    <div class="quiz-option" onclick="checkQuiz('quiz4', this, false)">5%</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz4', this, true)">Etwa 1,25% (= 5 / 4 Faktor)</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz4', this, false)">0,16%</div>
+    <div class="quiz-feedback correct" id="quiz4-correct">Genau! Bei 16MnCr5: Die Zahl 5 wird durch den Cr-Faktor (4) dividiert. 5/4 = 1,25% Chrom.</div>
+    <div class="quiz-feedback wrong" id="quiz4-wrong">Die Zahl nach dem Element ist kein Gehalt, sondern ein Faktor. Cr-Faktor = 4, also: 5/4 = 1,25%.</div>
+  </div>
+</div>
+
+<div class="nav-buttons">
+  <button class="nav-btn" onclick="goStep(2)">&larr; Zurueck</button>
+  <button class="nav-btn primary" onclick="goStep(4)">Weiter: Werkstoffnummern &rarr;</button>
+</div>
+</div>
+
+<!-- STEP 4: Werkstoffnummern -->
+<div class="step" id="step4">
+<div class="section">
+  <h2>4. Werkstoffnummern (DIN EN 10027-2)</h2>
+  <p>Neben dem Kurznamen hat jeder Werkstoff auch eine <strong>Werkstoffnummer</strong>. Diese ist besonders im Einkauf und in der Datenverwaltung wichtig, weil sie eindeutig und sprachunabhaengig ist.</p>
+
+  <div class="norm-visual">
+    <span class="part color-1">1</span><span class="part" style="font-size:1.3em;">.</span><span class="part color-2">43</span><span class="part color-3">01</span>
+  </div>
+
+  <table>
+    <tr><th>Position</th><th>Bedeutung</th><th>Beispiel 1.4301</th></tr>
+    <tr><td><span class="part color-1" style="font-size:1em;">1</span></td><td>Werkstoffhauptgruppe</td><td>1 = Stahl</td></tr>
+    <tr><td><span class="part color-2" style="font-size:1em;">43</span></td><td>Stahlgruppennummer (Sortennummer)</td><td>43 = Nichtrostender Stahl</td></tr>
+    <tr><td><span class="part color-3" style="font-size:1em;">01</span></td><td>Zaehlnummer</td><td>01 = erste Variante</td></tr>
+  </table>
+
+  <h3>Werkstoffhauptgruppen</h3>
+  <table>
+    <tr><th>Nummer</th><th>Werkstoffgruppe</th></tr>
+    <tr><td><code>0</code></td><td>Roheisen, Ferrolegierungen</td></tr>
+    <tr><td><code>1</code></td><td>Stahl</td></tr>
+    <tr><td><code>2</code></td><td>Schwermetalle (Cu, Zn, Sn, ...)</td></tr>
+    <tr><td><code>3</code></td><td>Leichtmetalle (Al, Mg, Ti, ...)</td></tr>
+    <tr><td><code>4-8</code></td><td>Nichtmetallische Werkstoffe</td></tr>
+  </table>
+
+  <div class="info-box tip">
+    <strong>Wichtige Stahlgruppen im Tabellenbuch</strong>
+    <span class="tb-ref">TB Metall: "Werkstoffnummern"</span><br>
+    00-09: Unlegierte Grundstaehle | 10-18: Unlegierte Qualitaetsstaehle | 20-29: Werkzeugstaehle | 40-45: Nichtrostende Staehle
+  </div>
+
+  <h3>Zuordnung: Kurzname und Werkstoffnummer</h3>
+  <table>
+    <tr><th>Kurzname</th><th>Werkstoffnummer</th><th>Verwendung</th></tr>
+    <tr><td>S235JR</td><td>1.0038</td><td>Allgemeiner Baustahl, Grundkurs Metall</td></tr>
+    <tr><td>S355J2</td><td>1.0577</td><td>Hoeherfester Baustahl, Stahlbau</td></tr>
+    <tr><td>C45</td><td>1.0503</td><td>Verguetungsstahl, Maschinenbau</td></tr>
+    <tr><td>42CrMo4</td><td>1.7225</td><td>Hochfester Verguetungsstahl, Getriebe, Zahnraeder</td></tr>
+    <tr><td>16MnCr5</td><td>1.7131</td><td>Einsatzstahl, Zahnraeder mit Oberflaeche-Haertung</td></tr>
+    <tr><td>X5CrNi18-10</td><td>1.4301</td><td>Edelstahl "V2A", korrosionsbestaendig</td></tr>
+    <tr><td>X2CrNiMo17-12-2</td><td>1.4404</td><td>Edelstahl "V4A", saeurebestaendig</td></tr>
+  </table>
+</div>
+
+<div class="section">
+  <h2>Quiz: Werkstoffnummern</h2>
+  <div class="quiz" id="quiz5">
+    <h4>Frage 5: Welche Werkstoffhauptgruppe hat Aluminium?</h4>
+    <div class="quiz-option" onclick="checkQuiz('quiz5', this, false)">1 - Stahl</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz5', this, false)">2 - Schwermetalle</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz5', this, true)">3 - Leichtmetalle</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz5', this, false)">4 - Nichtmetallische Werkstoffe</div>
+    <div class="quiz-feedback correct" id="quiz5-correct">Richtig! Aluminium ist ein Leichtmetall und gehoert zur Hauptgruppe 3.</div>
+    <div class="quiz-feedback wrong" id="quiz5-wrong">Falsch. Aluminium ist ein Leichtmetall - das ist Hauptgruppe 3.</div>
+  </div>
+
+  <div class="quiz" id="quiz6" style="margin-top: 14px;">
+    <h4>Frage 6: Was sagt die Werkstoffnummer 1.4301 aus?</h4>
+    <div class="quiz-option" onclick="checkQuiz('quiz6', this, false)">Baustahl mit Sortennummer 43</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz6', this, true)">Stahl (1.), nichtrostend (43), erste Variante (01)</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz6', this, false)">Leichtmetall mit Seriennummer 4301</div>
+    <div class="quiz-feedback correct" id="quiz6-correct">Genau! 1 = Stahl, 43 = nichtrostend, 01 = Zaehlnummer.</div>
+    <div class="quiz-feedback wrong" id="quiz6-wrong">Nicht ganz. Die erste Ziffer (1) steht fuer Stahl, 43 fuer nichtrostend, 01 fuer die Zaehlnummer.</div>
+  </div>
+</div>
+
+<div class="nav-buttons">
+  <button class="nav-btn" onclick="goStep(3)">&larr; Zurueck</button>
+  <button class="nav-btn primary" onclick="goStep(5)">Weiter: Kunststoffe &rarr;</button>
+</div>
+</div>
+
+<!-- STEP 5: Kunststoffe -->
+<div class="step" id="step5">
+<div class="section">
+  <h2>5. Kunststoffe (DIN EN ISO 1043)</h2>
+  <p>Kunststoffe sind aus der modernen Fertigung nicht mehr wegzudenken. Besonders wichtig: <strong>3D-Drucker!</strong> Die meisten FDM/FFF-Drucker verarbeiten Kunststoff-Filamente nach DIN EN ISO 1043.</p>
+
+  <h3>Warum sind Kunststoffe fuer Metalltechnik relevant?</h3>
+  <div class="info-box example">
+    <strong>Praktische Anwendungen in der Werkstatt</strong>
+    <br>&bull; <strong>3D-Druck:</strong> FDM-Drucker mit PLA, ABS, PETG, PA-Filamenten fuer Prototypen und Vorrichtungen
+    <br>&bull; <strong>Dichtungen & Verschleissteile:</strong> Elastomere (Gummis) fuer Lagerungen
+    <br>&bull; <strong>Elektrotechnik:</strong> Duroplaste (Epoxidharz) fuer Schaltgeraete und Isolierungen
+  </div>
+
+  <h3>Drei Hauptgruppen von Kunststoffen</h3>
+
+  <h4 style="color: var(--primary); margin-top: 20px; margin-bottom: 10px;">a) Thermoplaste (schmelzbar, wiederverwertbar)</h4>
+  <p>Koennten mehrfach geschmolzen und verarbeitet werden. <strong>Ideal fuer 3D-Druck!</strong></p>
+  <table>
+    <tr><th>Kurzzeichen</th><th>Voller Name</th><th>Eigenschaften</th><th>Anwendung / 3D-Druck</th></tr>
+    <tr><td><code>PLA</code></td><td>Polymilchsaeure (Polylactid)</td><td>Biologisch abbaubar, steif, niedrige Temp. bestaendig</td><td><strong>Anfaenger-Material</strong> fuer 3D-Drucker, Spielzeug, Verpackung</td></tr>
+    <tr><td><code>ABS</code></td><td>Acrylnitril-Butadien-Styrol</td><td>Zaeh, hitzebestaendig, chemikalienfest, etwas schwerer zu drucken</td><td>Robuste 3D-Druck-Teile, Automobilteile, LEGo-aehnliche Bausteine</td></tr>
+    <tr><td><code>PETG</code></td><td>Polyethylenterephthalat + Glycol</td><td>Gutes Verhaeltnis von Haerte und Zaehigkeit, Kompromiss</td><td>Praktische 3D-Druck-Teile (Mittellevel), Flaschen, Folien</td></tr>
+    <tr><td><code>PA</code> (Nylon)</td><td>Polyamid</td><td>Sehr belastbar, zaeh, hohe Schmelztemp., saugfaehig</td><td>3D-Druck von hochbelasteten Teilen (Getriebe, Zahnraeder-Entwuerfe), Seile, Fasern</td></tr>
+    <tr><td><code>PE</code></td><td>Polyethylen</td><td>Leicht, chemical-fest, zerbrechlich</td><td>Flaschen, Tueten, Rohre</td></tr>
+    <tr><td><code>PP</code></td><td>Polypropylen</td><td>Leicht, flexibel, niedrige Dichte</td><td>Baumaterial, Rohre, Tueten</td></tr>
+    <tr><td><code>PVC</code></td><td>Polyvinylchlorid</td><td>Flammenflaeche, chemikalienfest, weich/hart variabel</td><td>Rohre, Elektrokabel, Folien</td></tr>
+  </table>
+
+  <h4 style="color: var(--primary); margin-top: 20px; margin-bottom: 10px;">b) Duroplaste (nicht schmelzbar, ausgehaertet)</h4>
+  <p>Diese Kunststoffe haerten aus und koennen <strong>nicht mehr geschmolzen</strong> werden. <strong>Nicht fuer 3D-Druck geeignet!</strong> Aber wichtig in der Industrie.</p>
+  <table>
+    <tr><th>Kurzzeichen</th><th>Voller Name</th><th>Eigenschaften</th><th>Anwendung</th></tr>
+    <tr><td><code>EP</code></td><td>Epoxidharz</td><td>Sehr hart, chemikalienfest, sproede, gute Elektro-Isolation</td><td>Schaltgeraete, Isolierungen, Verbundwerkstoffe (CFK - Kohlefaser)</td></tr>
+    <tr><td><code>UP</code></td><td>Ungesaettiges Polyesterharz</td><td>Kostenguenstig, hart, anfaellig fuer Bruch</td><td>Flugzeugteile, Bauwesen, Bootsbau</td></tr>
+    <tr><td><code>PF</code></td><td>Phenolharz (Bakelit)</td><td>Extrem hart, hohe Haertegradresidualstoffe, sehr alt aber zuverlaeig</td><td>Schalter, Steckdosen, alte Rundfunkgeraete (historisch)</td></tr>
+  </table>
+
+  <h4 style="color: var(--primary); margin-top: 20px; margin-bottom: 10px;">c) Elastomere (gummielastisch)</h4>
+  <p>Flexible, flexible Kunststoffe - das sind unsere Gummis und Dichtungen.</p>
+  <table>
+    <tr><th>Kurzzeichen</th><th>Voller Name</th><th>Eigenschaften</th><th>Anwendung</th></tr>
+    <tr><td><code>NR</code></td><td>Naturkautschuk</td><td>Elastisch, waermeempfindlich, gut haeltbar</td><td>Reifen, Dichtungen, Schlaeuche</td></tr>
+    <tr><td><code>SBR</code></td><td>Styrol-Butadien-Gummi</td><td>Synthetischer Gummi, aehnlich wie Naturkautschuk</td><td>Autoreife (Mischung mit NR), Schlaeuche</td></tr>
+    <tr><td><code>TPE</code></td><td>Thermoplastischer Elastomer</td><td>Hybrid: Elastomer + Thermoplast (schmelzbar!)</td><td>Griffmaterialien, Dichtungen mit TPE-Beschichtung, 3D-Druck (flexible Teile)</td></tr>
+  </table>
+
+  <div class="info-box tip">
+    <strong>SPEZIAL: 3D-Druck-Materialien richtig waehlen</strong>
+    <br><code>PLA:</code> Anfaenger, biologisch abbaubar, bei Raumtemp. druckbar
+    <br><code>ABS:</code> Staerker + hitzebestaendig, braucht beheiztes Druckbett
+    <br><code>PETG:</code> Goldener Mittelweg (einfacher als ABS, staerker als PLA)
+    <br><code>PA/Nylon:</code> Hochbelastete Teile, Zahnraeder-Prototypen, braucht Erfahrung
+  </div>
+
+  <div class="info-box example">
+    <strong>Tabellenbuch-Bezug</strong>
+    <span class="tb-ref">TB Metall: "Kunststoffe" und "DIN EN ISO 1043"</span>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Quiz: Kunststoffe</h2>
+  <div class="quiz" id="quiz7">
+    <h4>Frage 7: PLA ist ein...</h4>
+    <div class="quiz-option" onclick="checkQuiz('quiz7', this, false)">Duroplast (nicht schmelzbar)</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz7', this, true)">Thermoplast (schmelzbar, fuer 3D-Druck geeignet)</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz7', this, false)">Elastomer (Gummi)</div>
+    <div class="quiz-feedback correct" id="quiz7-correct">Richtig! PLA ist ein Thermoplast und das Anfaenger-Material fuer FDM-3D-Drucker.</div>
+    <div class="quiz-feedback wrong" id="quiz7-wrong">Nicht ganz. PLA kann geschmolzen werden (Thermoplast) und ist ideal fuer 3D-Drucker.</div>
+  </div>
+
+  <div class="quiz" id="quiz8" style="margin-top: 14px;">
+    <h4>Frage 8: Warum kann man Duroplaste nicht 3D-drucken?</h4>
+    <div class="quiz-option" onclick="checkQuiz('quiz8', this, false)">Sie sind zu teuer</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz8', this, true)">Sie koennen nicht geschmolzen werden - sie haerten aus und erhaerten nicht wieder</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz8', this, false)">Sie sind zu flexible</div>
+    <div class="quiz-feedback correct" id="quiz8-correct">Genau! Duroplaste erhaerten durch chemische Reaktion. Sie koennen nicht wieder geschmolzen werden wie Thermoplaste.</div>
+    <div class="quiz-feedback wrong" id="quiz8-wrong">Duroplaste erhaerten aus und koennen nicht wieder aufgeschmolzen werden - darum nicht zum 3D-Drucken geeignet.</div>
+  </div>
+</div>
+
+<div class="nav-buttons">
+  <button class="nav-btn" onclick="goStep(4)">&larr; Zurueck</button>
+  <button class="nav-btn primary" onclick="goStep(6)">Weiter: NE-Metalle & Zusammenfassung &rarr;</button>
+</div>
+</div>
+
+<!-- STEP 6: NE-Metalle & Zusammenfassung -->
+<div class="step" id="step6">
+<div class="section">
+  <h2>6. Nichteisenmetalle (NE-Metalle)</h2>
+  <p>Nicht nur Stahl ist genormt. Auch Aluminium, Kupfer und andere NE-Metalle haben ein klares System:</p>
+
+  <h3>Aluminiumlegierungen (DIN EN 573)</h3>
+  <div class="norm-visual">
+    <span class="part color-1">EN AW</span><span class="part" style="font-size:1.3em;">-</span><span class="part color-2">6060</span>
+  </div>
+  <table>
+    <tr><th>Teil</th><th>Bedeutung</th></tr>
+    <tr><td><code>EN</code></td><td>Europaeische Norm</td></tr>
+    <tr><td><code>AW</code></td><td>Aluminium-Knetlegierung (A = Aluminium, W = Wrought/Knet)</td></tr>
+    <tr><td><code>6060</code></td><td>Legierungsnummer (6xxx = Al-Mg-Si-Legierungen)</td></tr>
+  </table>
+
+  <div class="info-box example">
+    <strong>Haeufige Alu-Legierungen im Schulalltag</strong>
+    <code>EN AW-6060</code> (AlMgSi0,5) - gut schweissbar, Standardprofil<br>
+    <code>EN AW-7075</code> (AlZnMgCu) - hochfest, "Flugzeug-Aluminium"
+  </div>
+
+  <h3>Kupferlegierungen</h3>
+  <table>
+    <tr><th>Bezeichnung</th><th>Bedeutung</th><th>Beispiel</th></tr>
+    <tr><td><code>CuZn37</code></td><td>Kupfer mit 37% Zink = Messing</td><td>Ms63 (alt)</td></tr>
+    <tr><td><code>CuSn8</code></td><td>Kupfer mit 8% Zinn = Bronze</td><td>Gleitlager</td></tr>
+  </table>
+
+  <div class="info-box example">
+    <strong>Tabellenbuch-Bezug</strong>
+    <span class="tb-ref">TB Metall: "Aluminium-Knetlegierungen" und "Kupfer-Legierungen"</span>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Zusammenfassung</h2>
+  <div class="info-box definition">
+    <strong>Das Wichtigste auf einen Blick</strong>
+    <table style="margin-top: 8px;">
+      <tr><th>Thema</th><th>Kernaussage</th></tr>
+      <tr><td>Normung allgemein</td><td>DIN / EN / ISO sorgen fuer eindeutige Kommunikation</td></tr>
+      <tr><td>Baustahle</td><td><code>S</code> + Streckgrenze + Guetestufe (z.B. S235JR)</td></tr>
+      <tr><td>C-Staehle</td><td><code>C</code> + C-Gehalt in 1/100% (z.B. C45 = 0,45%)</td></tr>
+      <tr><td>Hochlegierte Staehle</td><td>X + C% + Elemente mit Gehalt (z.B. X5CrNi18-10)</td></tr>
+      <tr><td>Niedriglegierte Staehle</td><td>Zahl + Elemente + Faktor (z.B. 42CrMo4, 16MnCr5)</td></tr>
+      <tr><td>Werkstoffnummern</td><td>Hauptgruppe.Sortennummer.Zaehlnummer (z.B. 1.4301)</td></tr>
+      <tr><td>Kunststoffe</td><td>Thermoplast (3D-Druck), Duroplast (haertet aus), Elastomer (Gummi)</td></tr>
+      <tr><td>Aluminium</td><td>EN AW-Nummer (z.B. EN AW-6060)</td></tr>
+      <tr><td>Kupfer</td><td>Cu + Legierungselement + Gehalt (z.B. CuZn37 = Messing)</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Abschlussquiz</h2>
+  <div class="quiz" id="quiz9">
+    <h4>Frage 9: Welche Aussage zu X5CrNi18-10 (1.4301) ist richtig?</h4>
+    <div class="quiz-option" onclick="checkQuiz('quiz9', this, false)">Baustahl mit 18% Kohlenstoff und 10% Nickel</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz9', this, true)">Hochlegierter Stahl mit 0,05% C, 18% Chrom und 10% Nickel</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz9', this, false)">Aluminium-Legierung Klasse 18-10</div>
+    <div class="quiz-feedback correct" id="quiz9-correct">Perfekt! X = hochlegiert, 5 = 0,05% C, Cr = Chrom (18%), Ni = Nickel (10%). Das ist der klassische Edelstahl V2A!</div>
+    <div class="quiz-feedback wrong" id="quiz9-wrong">Leider falsch. X steht fuer hochlegiert, die 5 fuer 0,05% C, Cr18 = 18% Chrom, Ni10 = 10% Nickel.</div>
+  </div>
+
+  <div class="quiz" id="quiz10" style="margin-top: 14px;">
+    <h4>Frage 10: CuZn37 ist...</h4>
+    <div class="quiz-option" onclick="checkQuiz('quiz10', this, false)">Eine Bronzelegierung</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz10', this, true)">Messing (Kupfer-Zink-Legierung mit 37% Zink)</div>
+    <div class="quiz-option" onclick="checkQuiz('quiz10', this, false)">Reinkupfer mit 37% Reinheit</div>
+    <div class="quiz-feedback correct" id="quiz10-correct">Richtig! Cu = Kupfer, Zn = Zink, 37 = 37% Zinkgehalt. Cu-Zn-Legierungen heissen Messing.</div>
+    <div class="quiz-feedback wrong" id="quiz10-wrong">Nicht ganz. Zn steht fuer Zink - Kupfer-Zink = Messing. Bronze waere Cu-Sn (Zinn).</div>
+  </div>
+</div>
+
+<div class="nav-buttons">
+  <button class="nav-btn" onclick="goStep(5)">&larr; Zurueck</button>
+  <button class="nav-btn primary" onclick="goStep(7)">Weiter: Interaktiver Decoder &rarr;</button>
+</div>
+</div>
+
+<!-- STEP 7: Interaktiver Decoder -->
+<div class="step" id="step7">
+<div class="section">
+  <h2>7. Werkstoff-Decoder (Test dein Wissen!)</h2>
+  <p>Gib eine Werkstoffbezeichnung ein und sieh, wie sie aufgeschluesselt wird. Probiere zum Beispiel: <code>S235JR</code>, <code>C45</code>, <code>X5CrNi18-10</code>, <code>42CrMo4</code>, <code>16MnCr5</code>, <code>PLA</code>, <code>ABS</code>, <code>E295</code></p>
+
+  <div class="decoder">
+    <div class="decoder-input">
+      <input type="text" id="decoderInput" placeholder="z.B. S235JR, 42CrMo4, PLA" onkeydown="if(event.key==='Enter')decodeWerkstoff()">
+      <button onclick="decodeWerkstoff()">Entschluesseln</button>
+    </div>
+    <div class="decoder-result" id="decoderResult">
+      <p style="color: var(--muted); font-style: italic;">Gib oben eine Bezeichnung ein und klicke auf "Entschluesseln".</p>
+    </div>
+    <div class="decoder-explanation" id="decoderExplanation" style="display:none;"></div>
+  </div>
+
+  <div class="info-box tip">
+    <strong>Uebungsaufgaben zum Ausprobieren</strong>
+    Entschluessle diese Bezeichnungen und notiere dir die Bedeutung:
+    <ol style="margin: 8px 0 0 20px;">
+      <li><code>S275JR</code> - Welche Streckgrenze?</li>
+      <li><code>C35</code> - Wie viel Kohlenstoff?</li>
+      <li><code>42CrMo4</code> - Welche Legierungselemente und deren Gehalte?</li>
+      <li><code>16MnCr5</code> - Berechne die Mn- und Cr-Gehalte!</li>
+      <li><code>X2CrNiMo17-12-2</code> - Welche Legierungselemente?</li>
+      <li><code>PETG</code> - Was ist das fuer ein Material?</li>
+    </ol>
+  </div>
+</div>
+
+<div class="nav-buttons">
+  <button class="nav-btn" onclick="goStep(6)">&larr; Zurueck</button>
+  <button class="nav-btn primary" onclick="alert('Glueckwunsch! Du hast das Lernmodul Werkstoffnormung abgeschlossen. Bearbeite jetzt das Arbeitsblatt zur Vertiefung.')">Modul abschliessen</button>
+</div>
+</div>
+
+</div>
+
+<script>
+// Navigation
+function goStep(n) {
+  document.querySelectorAll('.step').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById('step' + n).classList.add('active');
+  var percentage = (n / 7) * 100;
+  document.getElementById('progressFill').style.width = percentage.toFixed(2) + '%';
+  document.getElementById('progressText').textContent = 'Schritt ' + n + ' von 7';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// Quiz
+function checkQuiz(quizId, el, isCorrect) {
+  var quiz = document.getElementById(quizId);
+  var options = quiz.querySelectorAll('.quiz-option');
+  options.forEach(function(o){ o.classList.add('disabled'); });
+  if (isCorrect) {
+    el.classList.add('correct');
+    document.getElementById(quizId + '-correct').classList.add('show');
+  } else {
+    el.classList.add('wrong');
+    document.getElementById(quizId + '-wrong').classList.add('show');
+    options.forEach(function(o){
+      if (!o.classList.contains('wrong')) {
+        // find correct one
+      }
+    });
+  }
+}
+
+// Werkstoff-Decoder
+function decodeWerkstoff() {
+  var input = document.getElementById('decoderInput').value.trim();
+  var result = document.getElementById('decoderResult');
+  var expl = document.getElementById('decoderExplanation');
+  if (!input) { result.innerHTML = '<p style="color:var(--error);">Bitte eine Bezeichnung eingeben.</p>'; expl.style.display='none'; return; }
+
+  var segments = [];
+  var explanation = '';
+
+  // S-Stahl (Baustahl)
+  var sMatch = input.match(/^S(\d{2,3})(J|K)?(R|0|2|3|4|5|6)?$/i);
+  if (sMatch) {
+    segments.push({char:'S', label:'Baustahl (Structural)', color:'color-1'});
+    segments.push({char:sMatch[1], label:'Streckgrenze R_e in N/mm\u00b2', color:'color-2'});
+    if(sMatch[2]) {
+      var kerb = sMatch[2].toUpperCase()==='J' ? '27 Joule' : '40 Joule';
+      segments.push({char:sMatch[2].toUpperCase(), label:'Kerbschlagarbeit: '+kerb, color:'color-3'});
+    }
+    if(sMatch[3]) {
+      var temps = {'R':'Raumtemp. (20\u00b0C)','0':'0\u00b0C','2':'-20\u00b0C','3':'-30\u00b0C','4':'-40\u00b0C','5':'-50\u00b0C','6':'-60\u00b0C'};
+      segments.push({char:sMatch[3].toUpperCase(), label:'Prueftemp.: '+(temps[sMatch[3].toUpperCase()]||sMatch[3]), color:'color-4'});
+    }
+    explanation = 'Baustahl mit einer Mindeststreckgrenze von ' + sMatch[1] + ' N/mm\u00b2.';
+    if(sMatch[2] && sMatch[3]) explanation += ' Kerbschlagarbeit ' + (sMatch[2].toUpperCase()==='J'?'27':'40') + ' Joule bei ' + (temps[sMatch[3].toUpperCase()]||sMatch[3]) + '.';
+  }
+
+  // E-Stahl
+  var eMatch = input.match(/^E(\d{2,3})$/i);
+  if (eMatch) {
+    segments.push({char:'E', label:'Maschinenbaustahl (Engineering)', color:'color-1'});
+    segments.push({char:eMatch[1], label:'Streckgrenze R_e in N/mm\u00b2', color:'color-2'});
+    explanation = 'Maschinenbaustahl mit Mindeststreckgrenze ' + eMatch[1] + ' N/mm\u00b2.';
+  }
+
+  // C-Stahl
+  var cMatch = input.match(/^C(\d{1,3})$/i);
+  if (cMatch) {
+    segments.push({char:'C', label:'Unlegierter Stahl', color:'color-1'});
+    segments.push({char:cMatch[1], label:'C-Gehalt: 0,'+(cMatch[1].length===1?'0'+cMatch[1]:cMatch[1])+'%', color:'color-2'});
+    var pct = (parseInt(cMatch[1])/100).toFixed(2);
+    explanation = 'Unlegierter Stahl mit ' + pct + '% Kohlenstoffgehalt.';
+  }
+
+  // X-Stahl (hochlegiert)
+  var xMatch = input.match(/^X(\d{1,3})([A-Za-z]+?)(\d[\d\-]*)$/i);
+  if (xMatch) {
+    segments.push({char:'X', label:'Hochlegierter Stahl', color:'color-1'});
+    segments.push({char:xMatch[1], label:'C-Gehalt: 0,'+(xMatch[1].length===1?'0'+xMatch[1]:xMatch[1])+'%', color:'color-2'});
+    // Parse elements
+    var elemStr = xMatch[2];
+    var elements = elemStr.match(/[A-Z][a-z]?/g);
+    if(elements) {
+      elements.forEach(function(e){ segments.push({char:e, label:'Legierungselement', color:'color-3'}); });
+    }
+    var nums = xMatch[3].split('-');
+    nums.forEach(function(n){ segments.push({char:n, label:'Gehalt in %', color:'color-4'}); });
+    var pct2 = (parseInt(xMatch[1])/100).toFixed(2);
+    explanation = 'Hochlegierter Stahl mit ' + pct2 + '% Kohlenstoff. Legierungselemente: ' + (elements?elements.join(', '):'') + ' mit Gehalten von ' + nums.join('%, ') + '%.';
+  }
+
+  // Niedriglegierte Staehle (z.B. 42CrMo4, 16MnCr5)
+  var lowMatch = input.match(/^(\d{2,3})([A-Za-z]+?)(\d+)$/i);
+  if (!sMatch && !eMatch && !cMatch && !xMatch && lowMatch) {
+    segments.push({char:lowMatch[1], label:'C-Gehalt in 1/100%', color:'color-1'});
+    var elemStr = lowMatch[2];
+    var elements = elemStr.match(/[A-Z][a-z]?/g);
+    if(elements) {
+      elements.forEach(function(e){ segments.push({char:e, label:'Legierungselement', color:'color-2'}); });
+    }
+    segments.push({char:lowMatch[3], label:'Faktor (mit TB-Wert dividieren)', color:'color-3'});
+    var cGehalt = parseInt(lowMatch[1]) / 100;
+    explanation = 'Niedriglegierter Stahl mit ' + cGehalt.toFixed(2) + '% Kohlenstoff. Legierungselemente: ' + (elements?elements.join(', '):'') + '. Die Zahl ' + lowMatch[3] + ' ist ein Faktor und muss durch die Material-spezifischen Faktoren dividiert werden (Cr/Mn/Ni=4, Mo/W/V=10 usw.). Beispiel: Bei CrMo4 ist Cr-Gehalt = 4/4=1%, Mo ist nicht angegeben.';
+  }
+
+  // P-Stahl (Druckbehaelterstahl)
+  var pMatch = input.match(/^P(\d{2,3})([A-Z])([A-Z])?$/i);
+  if (pMatch) {
+    segments.push({char:'P', label:'Druckbehaelterstahl (Pressure)', color:'color-1'});
+    segments.push({char:pMatch[1], label:'Mindeststreckgrenze', color:'color-2'});
+    segments.push({char:pMatch[2], label:'Gueteklasse', color:'color-3'});
+    if(pMatch[3]) segments.push({char:pMatch[3], label:'Sonderbedingung', color:'color-4'});
+    explanation = 'Druckbehaelterstahl Klasse ' + pMatch[1] + ' mit Gueteklasse ' + pMatch[2] + '.';
+  }
+
+  // Kunststoffe (PLA, ABS, PETG, PA, PE, PP, PVC, EP, UP, PF, NR, SBR, TPE)
+  var plasticMatch = input.match(/^(PLA|ABS|PETG|PA|PE|PP|PVC|EP|UP|PF|NR|SBR|TPE)$/i);
+  if (plasticMatch) {
+    var plasticType = plasticMatch[1].toUpperCase();
+    var plasticInfo = {
+      'PLA': {name: 'Polymilchsaeure (Polylactid)', type: 'Thermoplast', desc: 'Biologisch abbaubar, steif, Anfaenger-3D-Druck-Material'},
+      'ABS': {name: 'Acrylnitril-Butadien-Styrol', type: 'Thermoplast', desc: 'Zaeh, hitzebestaendig, robuste 3D-Druck-Teile'},
+      'PETG': {name: 'Polyethylenterephthalat + Glycol', type: 'Thermoplast', desc: 'Kompromiss zwischen PLA und ABS, praktische 3D-Druck-Teile'},
+      'PA': {name: 'Polyamid (Nylon)', type: 'Thermoplast', desc: 'Sehr belastbar, fuer hochbelastete 3D-Teile, Zahnraeder-Entwuerfe'},
+      'PE': {name: 'Polyethylen', type: 'Thermoplast', desc: 'Leicht, flache und flexible Teile'},
+      'PP': {name: 'Polypropylen', type: 'Thermoplast', desc: 'Leicht, flexibel, niedrige Dichte'},
+      'PVC': {name: 'Polyvinylchlorid', type: 'Thermoplast', desc: 'Flammenflaeche, Rohre, Elektrokabel'},
+      'EP': {name: 'Epoxidharz', type: 'Duroplast', desc: 'Sehr hart, nicht 3D-druckbar, Elektro-Isolation, CFK-Verbundwerkstoffe'},
+      'UP': {name: 'Ungesaettiges Polyesterharz', type: 'Duroplast', desc: 'Kostenguenstig, hart, nicht 3D-druckbar'},
+      'PF': {name: 'Phenolharz (Bakelit)', type: 'Duroplast', desc: 'Extrem hart, nicht 3D-druckbar, historisch'},
+      'NR': {name: 'Naturkautschuk', type: 'Elastomer', desc: 'Gummielastisch, Reifen, Dichtungen, waermeempfindlich'},
+      'SBR': {name: 'Styrol-Butadien-Gummi', type: 'Elastomer', desc: 'Synthetischer Gummi, Autoreifen, Schlaeuche'},
+      'TPE': {name: 'Thermoplastischer Elastomer', type: 'Elastomer', desc: 'Hybrid: schmelzbar und elastisch, flexible 3D-Druck-Teile, Griffmaterialien'}
+    };
+    if(plasticInfo[plasticType]) {
+      var info = plasticInfo[plasticType];
+      segments.push({char:plasticType, label:'Kunststoff: '+info.type, color:'color-5'});
+      explanation = '<strong>' + plasticType + '</strong> = ' + info.name + ' (DIN EN ISO 1043)<br>' +
+                   '<strong>Typ:</strong> ' + info.type + '<br>' +
+                   '<strong>Eigenschaften:</strong> ' + info.desc;
+    }
+  }
+
+  // Werkstoffnummer
+  var numMatch = input.match(/^(\d)\.(\d{2})(\d{2})$/);
+  if (numMatch) {
+    var groups = {'0':'Roheisen','1':'Stahl','2':'Schwermetalle','3':'Leichtmetalle'};
+    segments.push({char:numMatch[1], label:'Hauptgruppe: '+(groups[numMatch[1]]||'Gruppe '+numMatch[1]), color:'color-1'});
+    segments.push({char:'.', label:'', color:''});
+    segments.push({char:numMatch[2], label:'Stahlgruppen-Nr.', color:'color-2'});
+    segments.push({char:numMatch[3], label:'Zaehlnummer', color:'color-3'});
+    explanation = 'Werkstoffnummer: Hauptgruppe ' + numMatch[1] + ' (' + (groups[numMatch[1]]||'') + '), Sortennummer ' + numMatch[2] + ', Zaehlnummer ' + numMatch[3] + '.';
+  }
+
+  if (segments.length === 0) {
+    result.innerHTML = '<p style="color:var(--warn);">Bezeichnung nicht erkannt. Versuche z.B. S235JR, C45, 42CrMo4, 16MnCr5, X5CrNi18-10, PLA, ABS, PETG oder 1.4301.</p>';
+    expl.style.display = 'none';
+    return;
+  }
+
+  var html = '<div style="display:flex; gap:4px; flex-wrap:wrap; align-items:flex-end;">';
+  segments.forEach(function(s){
+    if(s.color) {
+      html += '<div class="decoder-segment"><div class="char '+s.color+'">'+s.char+'</div><div class="label">'+s.label+'</div></div>';
+    } else {
+      html += '<div style="font-size:1.8em; font-weight:700; padding:4px 2px;">'+s.char+'</div>';
+    }
+  });
+  html += '</div>';
+  result.innerHTML = html;
+  expl.innerHTML = explanation;
+  expl.style.display = 'block';
+}
+</script>
+</body>
+</html>
